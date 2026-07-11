@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: authx
+      POSTGRES_USER: authx
+      POSTGRES_PASSWORD: change-me
+    volumes:
+      - authx-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authx -d authx"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  authx:
+    build: .
+    command: ["-config", "/app/config.compose.postgres.json"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AUTHX_ENV_FILE: /app/state/.env
+      AUTHX_DEV_MAILBOX: "true"
+    volumes:
+      - authx-state:/app/state
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  authx-postgres:
+  authx-state:

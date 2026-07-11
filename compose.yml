@@ -1,0 +1,13 @@
+services:
+  authx:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AUTHX_ENV_FILE: /app/state/.env
+      AUTHX_DEV_MAILBOX: "true"
+    volumes:
+      - authx-state:/app/state
+    restart: unless-stopped
+volumes:
+  authx-state:

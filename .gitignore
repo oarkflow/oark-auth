@@ -1,0 +1,9 @@
+.env
+config.json
+authx.db
+authx.db-shm
+authx.db-wal
+bin/
+dist/
+coverage.out
+*.prof

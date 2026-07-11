@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>AuthX Console</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">A</span><div><strong>AuthX</strong><small>Authentication console</small></div></div>
+    <div class="status-line"><span id="healthDot" class="dot"></span><span id="healthText">Checking service…</span><button id="themeButton" class="icon-button" type="button" title="Toggle theme">◐</button></div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="identity-card">
+        <div class="avatar" id="avatar">?</div>
+        <div><strong id="identityName">Not signed in</strong><small id="identityMeta">Use any enabled provider</small></div>
+      </section>
+      <nav id="nav">
+        <button data-view="signin" class="active">Sign in</button>
+        <button data-view="account">Account</button>
+        <button data-view="security">Security</button>
+        <button data-view="sessions">Sessions</button>
+        <button data-view="apiKeys">API keys</button>
+        <button data-view="policyLab">Policy lab</button>
+        <button data-view="developer">Developer</button>
+      </nav>
+      <button id="logoutButton" class="danger ghost hidden" type="button">Sign out</button>
+    </aside>
+
+    <section class="content">
+      <div id="notice" class="notice hidden" role="status"></div>
+
+      <section id="view-signin" class="view active">
+        <div class="page-heading"><div><h1>Sign in</h1><p>Choose the least-friction method available for this account.</p></div></div>
+        <div class="grid two">
+          <article class="card">
+            <h2>Password</h2>
+            <form id="passwordLoginForm" class="stack">
+              <label>Email<input name="email" type="email" autocomplete="username" required></label>
+              <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+              <button type="submit">Sign in</button>
+            </form>
+          </article>
+          <article class="card">
+            <h2>Passkey</h2>
+            <p class="muted">Use a device-bound or synced passkey. Email/user ID is optional for discoverable credentials.</p>
+            <form id="passkeyLoginForm" class="stack">
+              <label>User ID (optional)<input name="user_id" autocomplete="username"></label>
+              <button type="submit">Use passkey</button>
+            </form>
+          </article>
+          <article class="card" id="emailOtpCard">
+            <h2>Email code</h2>
+            <form id="emailStartForm" class="stack">
+              <label>Email<input name="email" type="email" required></label>
+              <button type="submit">Send code</button>
+            </form>
+            <form id="emailVerifyForm" class="stack compact hidden">
+              <input name="challenge_id" type="hidden">
+              <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+              <button type="submit">Verify code</button>
+            </form>
+          </article>
+          <article class="card" id="magicCard">
+            <h2>Magic link</h2>
+            <form id="magicStartForm" class="stack">
+              <label>Email<input name="email" type="email" required></label>
+              <button type="submit">Send sign-in link</button>
+            </form>
+            <form id="magicVerifyForm" class="stack compact hidden">
+              <input name="challenge_id" type="hidden">
+              <label>Token<input name="token" required></label>
+              <button type="submit">Verify link</button>
+            </form>
+          </article>
+          <article class="card span-2">
+            <h2>Single sign-on</h2>
+            <div id="providerButtons" class="button-row"><span class="muted">Loading providers…</span></div>
+          </article>
+          <article class="card span-2" id="registrationCard">
+            <h2>Create local account</h2>
+            <form id="registerForm" class="form-grid">
+              <label>Display name<input name="display_name" autocomplete="name" required></label>
+              <label>Email<input name="email" type="email" autocomplete="email" required></label>
+              <label class="span-2">Password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+              <button class="span-2" type="submit">Create account</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-account" class="view">
+        <div class="page-heading"><div><h1>Account</h1><p>Profile, tenant membership, linked identities, and token lifecycle.</p></div><button id="refreshAccount" class="secondary">Refresh</button></div>
+        <div class="grid two">
+          <article class="card"><h2>Profile</h2><div id="profilePanel" class="data-panel empty">Sign in to view profile.</div></article>
+          <article class="card"><h2>Membership</h2><div id="membershipPanel" class="data-panel empty">No membership loaded.</div></article>
+          <article class="card"><h2>Linked identities</h2><div id="identitiesPanel" class="list-panel empty">No identities loaded.</div></article>
+          <article class="card"><h2>Access token</h2><p class="muted">Refresh rotates the one-time refresh token family.</p><button id="refreshTokenButton" class="secondary">Rotate tokens</button><pre id="tokenPanel" class="code-panel">No token stored in this browser tab.</pre></article>
+          <article class="card span-2"><h2>Change password</h2><form id="changePasswordForm" class="form-grid"><label>Current password<input name="old_password" type="password" autocomplete="current-password" required></label><label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><button class="span-2" type="submit">Change password and revoke sessions</button></form></article>
+          <article class="card span-2"><h2>Recovery password reset</h2><p class="muted">Available only in a session established by email OTP or a magic link. It does not require the old password and revokes all sessions.</p><form id="resetPasswordForm" class="stack"><label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><button type="submit">Reset password after email proof</button></form></article>
+        </div>
+      </section>
+
+      <section id="view-security" class="view">
+        <div class="page-heading"><div><h1>Security</h1><p>Passkeys, authenticator codes, recovery codes, and step-up authentication.</p></div></div>
+        <div class="grid two">
+          <article class="card">
+            <div class="card-heading"><h2>Passkeys</h2><button id="registerPasskeyButton" class="secondary">Add passkey</button></div>
+            <div id="passkeysPanel" class="list-panel empty">No passkeys loaded.</div>
+          </article>
+          <article class="card">
+            <div class="card-heading"><h2>Authenticator app</h2><span id="totpBadge" class="badge">Unknown</span></div>
+            <div id="totpEnrollment" class="stack">
+              <button id="beginTotpButton">Set up authenticator</button>
+            </div>
+            <form id="confirmTotpForm" class="stack hidden">
+              <p class="muted">Add the URI to your authenticator, then enter the current code.</p>
+              <textarea id="totpUri" readonly rows="3"></textarea>
+              <button id="copyTotpUri" type="button" class="secondary">Copy URI</button>
+              <label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+              <button type="submit">Confirm enrollment</button>
+            </form>
+            <div id="totpManagement" class="stack hidden">
+              <form id="verifyTotpForm" class="stack compact"><label>Code for step-up<input name="code" inputmode="numeric" required></label><label class="checkbox"><input name="recovery" type="checkbox">Use recovery code</label><button type="submit">Verify and step up</button></form>
+              <form id="regenerateRecoveryForm" class="stack compact"><label>Current TOTP code<input name="code" inputmode="numeric" required></label><button class="secondary" type="submit">Regenerate recovery codes</button></form>
+              <button id="disableTotpButton" class="danger secondary">Disable authenticator</button>
+            </div>
+          </article>
+          <article class="card span-2 hidden" id="recoveryCard"><h2>Recovery codes</h2><p class="warning">These are shown once. Store them in a password manager.</p><pre id="recoveryCodes" class="code-panel"></pre><button id="copyRecoveryCodes" class="secondary">Copy codes</button></article>
+        </div>
+      </section>
+
+      <section id="view-sessions" class="view">
+        <div class="page-heading"><div><h1>Sessions</h1><p>Review active and historical sessions and revoke any device.</p></div><button id="refreshSessions" class="secondary">Refresh</button></div>
+        <article class="card"><div id="sessionsPanel" class="list-panel empty">No sessions loaded.</div></article>
+      </section>
+
+      <section id="view-apiKeys" class="view">
+        <div class="page-heading"><div><h1>API keys</h1><p>Keys are hashed at rest. Creating or managing keys requires AAL2 and recent authentication.</p></div><button id="refreshApiKeys" class="secondary">Refresh</button></div>
+        <div class="grid two">
+          <article class="card">
+            <h2>Create key</h2>
+            <form id="apiKeyForm" class="stack">
+              <label>Name<input name="name" required></label>
+              <label>Scopes (comma separated)<input name="scopes" value="profile:read"></label>
+              <label>Permissions (comma separated)<input name="permissions" value="profile:view"></label>
+              <label>Allowed CIDRs (optional)<input name="allowed_cidrs" placeholder="10.0.0.0/8,192.168.1.0/24"></label>
+              <label>Allowed origins (optional)<input name="allowed_origins" placeholder="https://app.example.com"></label>
+              <label>Expires at (optional)<input name="expires_at" type="datetime-local"></label>
+              <button type="submit">Create API key</button>
+            </form>
+          </article>
+          <article class="card"><h2>Plaintext key</h2><p class="warning">The plaintext is displayed once.</p><pre id="plainApiKey" class="code-panel">No new key.</pre><div class="button-row"><button id="copyApiKey" class="secondary">Copy key</button><button id="testApiKey" class="secondary">Test key</button></div><pre id="apiKeyTestResult" class="code-panel">No key test run.</pre></article>
+          <article class="card span-2"><h2>Existing keys</h2><div id="apiKeysPanel" class="list-panel empty">No keys loaded.</div></article>
+        </div>
+      </section>
+
+      <section id="view-policyLab" class="view">
+        <div class="page-heading"><div><h1>Authorization policy lab</h1><p>Exercise a real contextual authorization decision, AAL2 step-up, live funds check, atomic reservation, and idempotent commit.</p></div><button id="refreshPolicyLab" class="secondary">Refresh</button></div>
+        <div class="grid two">
+          <article class="card"><h2>Demo account balance</h2><div id="policyBalance" class="data-panel empty">Sign in to load the local demo account.</div><p class="muted">The local profile seeds <code>account-1</code> with 100,000 USD minor units. This route is disabled when demo features are off.</p></article>
+          <article class="card">
+            <h2>Authorize payment</h2>
+            <form id="paymentDemoForm" class="stack">
+              <label>Account ID<input name="account_id" value="account-1" required></label>
+              <label>Amount (minor units)<input name="amount" type="number" min="1" step="1" value="2500" required></label>
+              <label>Currency<input name="currency" value="USD" maxlength="3" required></label>
+              <button type="submit">Authorize, reserve, and commit</button>
+            </form>
+            <p class="muted">Policy requires <code>payments:create</code>, AAL2, authentication within five minutes, and sufficient funds.</p>
+          </article>
+          <article class="card span-2"><h2>Policy result</h2><pre id="policyResult" class="code-panel">No policy decision yet.</pre></article>
+        </div>
+      </section>
+
+      <section id="view-developer" class="view">
+        <div class="page-heading"><div><h1>Developer tools</h1><p>Local mailbox, API diagnostics, and request examples. The mailbox endpoint is absent when disabled.</p></div></div>
+        <div class="grid two">
+          <article class="card"><div class="card-heading"><h2>Development mailbox</h2><button id="refreshMailbox" class="secondary">Refresh</button></div><div id="mailboxPanel" class="list-panel empty">No local messages.</div></article>
+          <article class="card"><h2>Runtime diagnostics</h2><pre id="diagnosticsPanel" class="code-panel">Loading…</pre></article>
+          <article class="card span-2"><div class="card-heading"><h2>Access token</h2><button id="testAccessToken" class="secondary">Test bearer token</button></div><pre id="bearerTestResult" class="code-panel">No bearer test run.</pre><h2>Authenticated curl</h2><pre id="curlPanel" class="code-panel">Sign in to generate examples.</pre></article>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button><h2 id="dialogTitle">Details</h2><div id="dialogBody"></div></form></dialog>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

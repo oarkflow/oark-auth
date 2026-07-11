@@ -1,0 +1,87 @@
+{
+  "server": {
+    "address": ":8080",
+    "secure_cookies": false,
+    "body_limit": 1048576,
+    "rate_limit": 300,
+    "rate_window": "1m"
+  },
+  "database": {
+    "driver": "sqlite",
+    "dsn": "file:/app/state/authx.db?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)",
+    "id": "auth-primary",
+    "max_open_conns": 1,
+    "max_idle_conns": 1,
+    "conn_max_lifetime": "1h",
+    "conn_max_idle_time": "10m",
+    "migrate": true
+  },
+  "secrets": {
+    "session_pepper": "${AUTHX_SESSION_PEPPER}",
+    "csrf_pepper": "${AUTHX_CSRF_PEPPER}",
+    "device_pepper": "${AUTHX_DEVICE_PEPPER}",
+    "token_auth_key": "${AUTHX_TOKEN_AUTH_KEY}",
+    "api_key_pepper": "${AUTHX_API_KEY_PEPPER}",
+    "password_pepper": "${AUTHX_PASSWORD_PEPPER}",
+    "recovery_pepper": "${AUTHX_RECOVERY_PEPPER}",
+    "totp_key": "${AUTHX_TOTP_KEY}",
+    "pepper_version": "v1"
+  },
+  "session": {
+    "idle_ttl": "30m",
+    "absolute_ttl": "24h",
+    "cache_ttl": "30s",
+    "touch_interval": "2m",
+    "bind_ip_prefix": false,
+    "bind_user_agent": true
+  },
+  "token": {
+    "issuer": "http://localhost:8080",
+    "access_audience": "example-api",
+    "refresh_audience": "authx",
+    "access_ttl": "10m",
+    "refresh_ttl": "720h"
+  },
+  "password": {
+    "min_bytes": 12,
+    "max_bytes": 4096,
+    "blocked": ["password", "password123", "admin123", "company2026"]
+  },
+  "smtp": {
+    "enabled": false,
+    "address": "smtp.example.com:587",
+    "host": "smtp.example.com",
+    "username": "${AUTHX_SMTP_USERNAME}",
+    "password": "${AUTHX_SMTP_PASSWORD}",
+    "from": "auth@example.com",
+    "from_name": "AuthX",
+    "implicit_tls": false,
+    "require_starttls": true,
+    "insecure_skip_verify": false,
+    "timeout": "10s"
+  },
+  "passkey": {
+    "rp_id": "localhost",
+    "rp_name": "AuthX",
+    "origins": ["http://localhost:8080"],
+    "require_user_verification": true
+  },
+  "oidc": [],
+  "oauth2": [],
+  "auth": {
+    "default_tenant_id": "tenant-main",
+    "allow_registration": true,
+    "require_verified_email": false,
+    "jit_provisioning": true,
+    "auto_link_verified_email": false,
+    "auto_link_providers": [],
+    "default_roles": ["member"],
+    "default_scopes": ["profile:read"],
+    "default_permissions": ["profile:view", "api_keys:manage", "payments:create"]
+  },
+  "tcpguard": {
+    "enabled": true,
+    "policy_dir": "/app/policy",
+    "trusted_proxy_headers": false
+  }
+}

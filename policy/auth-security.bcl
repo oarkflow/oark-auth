@@ -1,0 +1,105 @@
+pack "authx-security" {
+  version "1.0.0"
+  mode enforce
+}
+
+guard "authx-main" {
+  mode enforce
+  version "1.0.0"
+}
+
+detector "auth-abuse" {
+  type abuse
+  window 10m
+  auth_ip_failure_threshold 20
+  auth_user_failure_threshold 8
+  password_spray_user_threshold 10
+  account_enumeration_threshold 10
+  api_key_ip_threshold 5
+  api_key_user_threshold 5
+  scan_path_threshold 40
+  user_agent_rotation_threshold 8
+  profile_risk_threshold 75
+}
+
+rule "reject-scanning-user-agents" {
+  scope {
+    methods ["GET", "POST", "PUT", "PATCH", "DELETE"]
+    paths ["/*"]
+  }
+  trigger {
+    on request.received
+  }
+  when {
+    any {
+      request.user_agent contains "sqlmap"
+      request.user_agent contains "nikto"
+      request.user_agent contains "nuclei"
+    }
+  }
+  risk {
+    base 95
+  }
+  actions {
+    critical {
+      run block
+      run create_incident
+    }
+  }
+}
+
+rule "protect-authentication-abuse" {
+  scope {
+    methods ["POST"]
+    paths ["/v1/auth/*"]
+  }
+  trigger {
+    on request.received
+  }
+  when {
+    any {
+      abuse.auth.ip_failures greater_or_equal 20
+      abuse.auth.user_failures greater_or_equal 8
+      abuse.enumeration.distinct_users greater_or_equal 10
+    }
+  }
+  risk {
+    base 85
+    max 100
+  }
+  actions {
+    high {
+      run throttle
+      run mfa_challenge
+    }
+    critical {
+      run block
+      run create_incident
+    }
+  }
+}
+
+rule "challenge-high-value-business-action" {
+  scope {
+    methods ["POST", "PUT"]
+    paths ["/v1/payments/*", "/v1/transfers/*"]
+  }
+  trigger {
+    on request.received
+  }
+  when {
+    all {
+      business.amount greater_or_equal 100000
+    }
+  }
+  risk {
+    base 80
+    max 95
+  }
+  actions {
+    high {
+      run mfa_challenge
+      run audit
+    }
+  }
+}
